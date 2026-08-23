@@ -1,13 +1,180 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My 3D Heart</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Heart</title>
+
+<style>
+    html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #020005;
+    }
+
+    canvas {
+        display: block;
+    }
+
+    .title {
+        position: fixed;
+        top: 20px;
+        width: 100%;
+        text-align: center;
+        color: white;
+        font-family: Arial, sans-serif;
+        font-size: 20px;
+        letter-spacing: 3px;
+        text-shadow: 0 0 15px red;
+        z-index: 10;
+    }
+</style>
 </head>
 
 <body>
 
-    <h1>My 3D Heart ❤️</h1>
+<div class="title">MY HEART</div>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(
+    45,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    100
+);
+
+camera.position.set(0, 0, 8);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x020005);
+
+document.body.appendChild(renderer.domElement);
+
+
+// LIGHTS
+const redLight = new THREE.PointLight(0xff0033, 30, 15);
+redLight.position.set(0, 2, 4);
+scene.add(redLight);
+
+const whiteLight = new THREE.PointLight(0xffffff, 8, 15);
+whiteLight.position.set(-4, 3, 4);
+scene.add(whiteLight);
+
+
+// HEART SHAPE
+const heartShape = new THREE.Shape();
+
+heartShape.moveTo(0, 0.3);
+
+heartShape.bezierCurveTo(
+    -2.5, 2.2,
+    -4.5, -0.8,
+    0, -3
+);
+
+heartShape.bezierCurveTo(
+    4.5, -0.8,
+    2.5, 2.2,
+    0, 0.3
+);
+
+
+// 3D EXTRUSION
+const geometry = new THREE.ExtrudeGeometry(
+    heartShape,
+    {
+        depth: 1.2,
+        bevelEnabled: true,
+        bevelSegments: 5,
+        bevelSize: 0.15,
+        bevelThickness: 0.15,
+        curveSegments: 32
+    }
+);
+
+geometry.center();
+
+const material = new THREE.MeshStandardMaterial({
+    color: 0x990018,
+    metalness: 0.35,
+    roughness: 0.25,
+    emissive: 0x330005,
+    emissiveIntensity: 1
+});
+
+const heart = new THREE.Mesh(geometry, material);
+
+heart.rotation.x = Math.PI;
+scene.add(heart);
+
+
+// CONTROLS
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 4;
+controls.maxDistance = 12;
+
+
+// ANIMATION
+const clock = new THREE.Clock();
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    const time = clock.getElapsedTime();
+
+    // Heartbeat
+    const beat = 1 + Math.sin(time * 6) * 0.035;
+
+    heart.scale.set(beat, beat, beat);
+
+    // Slow rotation
+    heart.rotation.y = Math.sin(time * 0.5) * 0.25;
+
+    controls.update();
+
+    renderer.render(scene, camera);
+}
+
+animate();
+
+
+// RESIZE
+window.addEventListener("resize", () => {
+
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+});
+</script>
 
 </body>
-</html>
+    </html>

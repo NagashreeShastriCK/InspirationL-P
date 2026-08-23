@@ -125,7 +125,8 @@ const material = new THREE.MeshStandardMaterial({
 
 const heart = new THREE.Mesh(geometry, material);
 
-heart.rotation.x = 0;
+heart.rotation.x = Math.PI ;
+heart.rotation.y = Math.PI ;
 scene.add(heart);
 
 

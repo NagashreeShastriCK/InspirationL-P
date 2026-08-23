@@ -85,19 +85,34 @@ scene.add(whiteLight);
 // HEART SHAPE
 const heartShape = new THREE.Shape();
 
-heartShape.moveTo(0, -0.3);
+const heartShape = new THREE.Shape();
+
+heartShape.moveTo(0, -2.2);
 
 heartShape.bezierCurveTo(
-    -2.5, -2.2,
-    -4.5, 0.8,
-    0, -3
+    -0.8, -1.2,
+    -2.8, 0.0,
+    -2.8, 1.5
 );
 
 heartShape.bezierCurveTo(
-    4.5, 0.8,
-    2.5, -2.2,
-    0, -0.3
+    -2.8, 3.0,
+    -1.0, 3.5,
+    0, 2.0
 );
+
+heartShape.bezierCurveTo(
+    1.0, 3.5,
+    2.8, 3.0,
+    2.8, 1.5
+);
+
+heartShape.bezierCurveTo(
+    2.8, 0.0,
+    0.8, -1.2,
+    0, -2.2
+);
+    
 
 
 // 3D EXTRUSION
@@ -125,8 +140,7 @@ const material = new THREE.MeshStandardMaterial({
 
 const heart = new THREE.Mesh(geometry, material);
 
-heart.rotation.x = Math.PI ;
-heart.rotation.y = Math.PI ;
+heart.rotation.x = 0;
 scene.add(heart);
 
 

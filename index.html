@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D Heart</title>
+
+<title>Li Xun Heart</title>
 
 <style>
     html, body {
@@ -11,46 +12,62 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: #020005;
+        background: #000;
     }
 
     canvas {
         display: block;
+        width: 100%;
+        height: 100%;
     }
 
     .title {
         position: fixed;
         top: 20px;
+        left: 0;
         width: 100%;
         text-align: center;
-        color: white;
+        color: #ff304f;
         font-family: Arial, sans-serif;
-        font-size: 20px;
-        letter-spacing: 3px;
-        text-shadow: 0 0 15px red;
-        z-index: 10;
+        font-size: 18px;
+        letter-spacing: 5px;
+        text-shadow:
+            0 0 8px #ff0033,
+            0 0 20px #ff0033;
+        pointer-events: none;
     }
 </style>
 </head>
 
 <body>
 
-<div class="title">MY HEART</div>
+<div class="title">HEART</div>
 
 <script type="importmap">
 {
     "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
     }
 }
 </script>
 
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+import * as THREE from "three";
+
+
+// --------------------------------------------------
+// SCENE
+// --------------------------------------------------
 
 const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x000000);
+
+
+// --------------------------------------------------
+// CAMERA
+// --------------------------------------------------
 
 const camera = new THREE.PerspectiveCamera(
     45,
@@ -59,137 +76,461 @@ const camera = new THREE.PerspectiveCamera(
     100
 );
 
-camera.position.set(0, 0, 8);
+camera.position.set(0, 0, 11);
+
+
+// --------------------------------------------------
+// RENDERER
+// --------------------------------------------------
 
 const renderer = new THREE.WebGLRenderer({
     antialias: true
 });
 
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setClearColor(0x020005);
+renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+);
+
+renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 2)
+);
 
 document.body.appendChild(renderer.domElement);
 
 
-// LIGHTS
-const redLight = new THREE.PointLight(0xff0033, 30, 15);
-redLight.position.set(0, 2, 4);
+// --------------------------------------------------
+// LIGHTING
+// --------------------------------------------------
+
+const ambientLight = new THREE.AmbientLight(
+    0x330008,
+    2
+);
+
+scene.add(ambientLight);
+
+
+const redLight = new THREE.PointLight(
+    0xff0033,
+    35,
+    20
+);
+
+redLight.position.set(0, 2, 5);
+
 scene.add(redLight);
 
-const whiteLight = new THREE.PointLight(0xffffff, 8, 15);
-whiteLight.position.set(-4, 3, 4);
-scene.add(whiteLight);
+
+const sideLight = new THREE.PointLight(
+    0xff6680,
+    12,
+    15
+);
+
+sideLight.position.set(-4, 2, 4);
+
+scene.add(sideLight);
 
 
-// HEART SHAPE
+// --------------------------------------------------
+// MATHEMATICAL HEART
+// --------------------------------------------------
+
 const heartShape = new THREE.Shape();
 
-const heartShape = new THREE.Shape();
+const points = [];
 
-heartShape.moveTo(0, -2.2);
 
-heartShape.bezierCurveTo(
-    -0.8, -1.2,
-    -2.8, 0.0,
-    -2.8, 1.5
+// Mathematical heart equation:
+//
+// x = 16 sin³(t)
+//
+// y = 13cos(t)
+//     - 5cos(2t)
+//     - 2cos(3t)
+//     - cos(4t)
+
+const scale = 0.20;
+
+for (
+    let i = 0;
+    i <= 200;
+    i++
+) {
+
+    const t =
+        (i / 200) * Math.PI * 2;
+
+    const x =
+        16 *
+        Math.pow(Math.sin(t), 3);
+
+    const y =
+        13 * Math.cos(t)
+        - 5 * Math.cos(2 * t)
+        - 2 * Math.cos(3 * t)
+        - Math.cos(4 * t);
+
+    points.push(
+        new THREE.Vector2(
+            x * scale,
+            y * scale
+        )
+    );
+}
+
+
+// Start the shape at the first point
+
+heartShape.moveTo(
+    points[0].x,
+    points[0].y
 );
 
-heartShape.bezierCurveTo(
-    -2.8, 3.0,
-    -1.0, 3.5,
-    0, 2.0
-);
 
-heartShape.bezierCurveTo(
-    1.0, 3.5,
-    2.8, 3.0,
-    2.8, 1.5
-);
+// Connect all points
 
-heartShape.bezierCurveTo(
-    2.8, 0.0,
-    0.8, -1.2,
-    0, -2.2
-);
-    
+for (
+    let i = 1;
+    i < points.length;
+    i++
+) {
+
+    heartShape.lineTo(
+        points[i].x,
+        points[i].y
+    );
+}
+
+heartShape.closePath();
 
 
-// 3D EXTRUSION
-const geometry = new THREE.ExtrudeGeometry(
-    heartShape,
-    {
-        depth: 1.2,
-        bevelEnabled: true,
-        bevelSegments: 5,
-        bevelSize: 0.15,
-        bevelThickness: 0.15,
-        curveSegments: 32
-    }
-);
+// --------------------------------------------------
+// MAKE IT 3D
+// --------------------------------------------------
+
+const geometry =
+    new THREE.ExtrudeGeometry(
+        heartShape,
+        {
+            depth: 1.1,
+
+            bevelEnabled: true,
+
+            bevelSegments: 8,
+
+            bevelSize: 0.16,
+
+            bevelThickness: 0.18,
+
+            curveSegments: 32
+        }
+    );
 
 geometry.center();
 
-const material = new THREE.MeshStandardMaterial({
-    color: 0x990018,
-    metalness: 0.35,
-    roughness: 0.25,
-    emissive: 0x330005,
-    emissiveIntensity: 1
-});
 
-const heart = new THREE.Mesh(geometry, material);
+// --------------------------------------------------
+// HEART MATERIAL
+// --------------------------------------------------
 
-heart.rotation.x = 0;
+const material =
+    new THREE.MeshStandardMaterial({
+
+        color: 0x8b0018,
+
+        metalness: 0.45,
+
+        roughness: 0.22,
+
+        emissive: 0x330006,
+
+        emissiveIntensity: 1.8
+    });
+
+
+const heart =
+    new THREE.Mesh(
+        geometry,
+        material
+    );
+
 scene.add(heart);
 
 
-// CONTROLS
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.enablePan = false;
-controls.minDistance = 4;
-controls.maxDistance = 12;
+// --------------------------------------------------
+// GLOWING OUTER HEART
+// --------------------------------------------------
+
+const glowMaterial =
+    new THREE.MeshBasicMaterial({
+
+        color: 0xff0033,
+
+        transparent: true,
+
+        opacity: 0.12,
+
+        side: THREE.BackSide
+    });
 
 
+const glow =
+    new THREE.Mesh(
+        geometry,
+        glowMaterial
+    );
+
+glow.scale.set(
+    1.06,
+    1.06,
+    1.06
+);
+
+scene.add(glow);
+
+
+// --------------------------------------------------
+// PARTICLES
+// --------------------------------------------------
+
+const particleCount = 600;
+
+const particleGeometry =
+    new THREE.BufferGeometry();
+
+const particlePositions =
+    new Float32Array(
+        particleCount * 3
+    );
+
+for (
+    let i = 0;
+    i < particleCount;
+    i++
+) {
+
+    particlePositions[i * 3] =
+        (Math.random() - 0.5) * 14;
+
+    particlePositions[i * 3 + 1] =
+        (Math.random() - 0.5) * 10;
+
+    particlePositions[i * 3 + 2] =
+        (Math.random() - 0.5) * 8;
+}
+
+particleGeometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+        particlePositions,
+        3
+    )
+);
+
+
+const particleMaterial =
+    new THREE.PointsMaterial({
+
+        color: 0xff1744,
+
+        size: 0.025,
+
+        transparent: true,
+
+        opacity: 0.7
+    });
+
+
+const particles =
+    new THREE.Points(
+        particleGeometry,
+        particleMaterial
+    );
+
+scene.add(particles);
+
+
+// --------------------------------------------------
+// TOUCH / MOUSE ROTATION
+// --------------------------------------------------
+
+let targetRotationX = 0;
+
+let targetRotationY = 0;
+
+let startX = 0;
+
+let startY = 0;
+
+
+renderer.domElement.addEventListener(
+    "pointerdown",
+    function(event) {
+
+        startX = event.clientX;
+
+        startY = event.clientY;
+    }
+);
+
+
+renderer.domElement.addEventListener(
+    "pointermove",
+    function(event) {
+
+        if (
+            event.buttons === 1 ||
+            event.pointerType === "touch"
+        ) {
+
+            const movementX =
+                event.clientX - startX;
+
+            const movementY =
+                event.clientY - startY;
+
+            targetRotationY =
+                movementX * 0.005;
+
+            targetRotationX =
+                movementY * 0.005;
+        }
+    }
+);
+
+
+// --------------------------------------------------
 // ANIMATION
-const clock = new THREE.Clock();
+// --------------------------------------------------
+
+const clock =
+    new THREE.Clock();
+
 
 function animate() {
 
-    requestAnimationFrame(animate);
+    requestAnimationFrame(
+        animate
+    );
 
-    const time = clock.getElapsedTime();
+    const time =
+        clock.getElapsedTime();
 
-    // Heartbeat
-    const beat = 1 + Math.sin(time * 6) * 0.035;
 
-    heart.scale.set(beat, beat, beat);
+    // ------------------------------
+    // HEARTBEAT
+    // ------------------------------
 
-    // Slow rotation
-    heart.rotation.y = Math.sin(time * 0.5) * 0.25;
+    const heartbeat =
+        1 +
+        Math.pow(
+            Math.max(
+                0,
+                Math.sin(
+                    time * 3
+                )
+            ),
+            8
+        ) * 0.08;
 
-    controls.update();
 
-    renderer.render(scene, camera);
+    heart.scale.set(
+        heartbeat,
+        heartbeat,
+        heartbeat
+    );
+
+
+    glow.scale.set(
+        heartbeat * 1.06,
+        heartbeat * 1.06,
+        heartbeat * 1.06
+    );
+
+
+    // ------------------------------
+    // SMOOTH ROTATION
+    // ------------------------------
+
+    heart.rotation.x +=
+        (
+            targetRotationX -
+            heart.rotation.x
+        ) * 0.05;
+
+    heart.rotation.y +=
+        (
+            targetRotationY -
+            heart.rotation.y
+        ) * 0.05;
+
+
+    glow.rotation.copy(
+        heart.rotation
+    );
+
+
+    // Slowly return toward front
+
+    targetRotationX *= 0.98;
+
+    targetRotationY *= 0.98;
+
+
+    // ------------------------------
+    // MOVING PARTICLES
+    // ------------------------------
+
+    particles.rotation.y =
+        time * 0.025;
+
+    particles.rotation.x =
+        Math.sin(time * 0.15) * 0.1;
+
+
+    // ------------------------------
+    // LIGHT PULSE
+    // ------------------------------
+
+    redLight.intensity =
+        28 +
+        Math.sin(time * 3) * 8;
+
+
+    renderer.render(
+        scene,
+        camera
+    );
 }
+
+
+// --------------------------------------------------
+// RESPONSIVE SCREEN
+// --------------------------------------------------
+
+window.addEventListener(
+    "resize",
+    function() {
+
+        camera.aspect =
+            window.innerWidth /
+            window.innerHeight;
+
+        camera.updateProjectionMatrix();
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+    }
+);
+
 
 animate();
 
-
-// RESIZE
-window.addEventListener("resize", () => {
-
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-
-    renderer.setSize(
-        window.innerWidth,
-        window.innerHeight
-    );
-
-});
 </script>
 
 </body>
-    </html>
+</html>
